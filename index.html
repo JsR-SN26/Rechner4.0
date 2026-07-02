@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1b2620">
+<title>Getränke-Kasse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1b2620;
+    --surface:#21302a;
+    --surface-2:#2c4338;
+    --surface-2-hover:#345040;
+    --line:#3f5c4e;
+    --text:#f4ecd8;
+    --text-muted:#9fb3a8;
+    --gold:#e3b341;
+    --gold-dim:#7a6430;
+    --terracotta:#c1503a;
+    --terracotta-dim:#5c2e24;
+    --danger:#e2574a;
+    --radius:14px;
+  }
+
+  /* Italienische Sommernacht: warme Terrakotta-/Aperol-Töne */
+  body.theme-italien{
+    --bg:#241611;
+    --surface:#2f1d16;
+    --surface-2:#3d271b;
+    --surface-2-hover:#4a3020;
+    --line:#6b4530;
+    --text:#f7ead9;
+    --text-muted:#c7a68c;
+    --gold:#e8934f;
+    --gold-dim:#8a5327;
+    --terracotta:#a13327;
+    --terracotta-dim:#4d1f18;
+    --danger:#e2574a;
+  }
+
+  /* Sommernacht in Tracht: kühles Bayerisch-Blau mit Brass-Akzent */
+  body.theme-bayern{
+    --bg:#141e2c;
+    --surface:#1a2839;
+    --surface-2:#223751;
+    --surface-2-hover:#2b4362;
+    --line:#3d5876;
+    --text:#eef3f9;
+    --text-muted:#8fa4bc;
+    --gold:#d9a544;
+    --gold-dim:#785f2a;
+    --terracotta:#3d6fa8;
+    --terracotta-dim:#1f3654;
+    --danger:#e2574a;
+  }
+
+  html,body{ transition:background-color 0.4s ease, color 0.4s ease; }
+
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+  html,body{
+    margin:0; padding:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Work Sans', system-ui, sans-serif;
+    min-height:100vh;
+    overscroll-behavior-y:contain;
+  }
+
+  button, input{ font-family:inherit; color:inherit; }
+
+  .app{
+    max-width:640px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ---------- Header / Kassenbon ---------- */
+  header{
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:
+      radial-gradient(ellipse at 30% -20%, rgba(227,179,65,0.10), transparent 60%),
+      var(--bg);
+    padding:18px 18px 14px;
+    border-bottom:1px solid var(--line);
+    box-shadow:0 8px 20px -10px rgba(0,0,0,0.5);
+  }
+
+  .header-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:6px;
+    gap:8px;
+  }
+
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  .icon-btn{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    width:38px; height:38px;
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px;
+    cursor:pointer;
+    touch-action:manipulation;
+    flex:none;
+  }
+  .icon-btn:active{ transform:scale(0.92); background:var(--surface-2-hover); }
+  .icon-btn.active{ background:var(--gold-dim); border-color:var(--gold); }
+
+  .header-actions{ display:flex; gap:8px; }
+
+  .total-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:center;
+    gap:4px;
+    margin:6px 0 2px;
+  }
+
+  .total-amount{
+    font-family:'Anton', sans-serif;
+    font-size:clamp(48px, 14vw, 64px);
+    letter-spacing:0.01em;
+    line-height:1;
+    color:var(--gold);
+    text-shadow:0 0 24px rgba(227,179,65,0.25);
+  }
+  .total-amount.negative{ color:var(--danger); text-shadow:0 0 24px rgba(226,87,74,0.25); }
+
+  .total-rule{
+    height:2px;
+    width:72px;
+    margin:8px auto 8px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity:0.6;
+  }
+
+  .breakdown{
+    text-align:center;
+    font-family:'Space Mono', monospace;
+    font-size:12.5px;
+    color:var(--text-muted);
+    min-height:16px;
+    padding:0 8px;
+    overflow-wrap:break-word;
+  }
+
+  /* ---------- Main ---------- */
+  main{
+    flex:1;
+    padding:18px 18px 170px;
+  }
+
+  .section-label{
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:600;
+    margin:18px 0 10px;
+  }
+  .section-label:first-child{ margin-top:0; }
+
+  .drink-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+    gap:10px;
+  }
+
+  .drink-tile{
+    position:relative;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 14px 12px;
+    min-height:78px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    align-items:flex-start;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    touch-action:manipulation;
+    transition:transform 0.08s ease, background 0.15s ease;
+  }
+  .drink-tile:active{ transform:scale(0.96); background:var(--surface-2-hover); }
+  .drink-tile:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
+
+  .drink-tile.removing{
+    animation:tileShake 0.32s ease;
+    background:var(--terracotta-dim);
+    border-color:var(--terracotta);
+  }
+  @media (prefers-reduced-motion: reduce){
+    .drink-tile.removing{ animation:none; }
+  }
+  @keyframes tileShake{
+    0%{ transform:translateX(0); }
+    25%{ transform:translateX(-4px); }
+    50%{ transform:translateX(3px); }
+    75%{ transform:translateX(-2px); }
+    100%{ transform:translateX(0); }
+  }
+
+  .drink-name{
+    font-weight:600;
+    font-size:15px;
+    line-height:1.25;
+  }
+  .drink-price{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:15px;
+    color:var(--gold);
+    margin-top:6px;
+  }
+  .drink-count{
+    position:absolute;
+    top:-8px; right:-8px;
+    background:var(--gold);
+    color:#1b2620;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:12px;
+    min-width:22px; height:22px;
+    border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    padding:0 6px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.35);
+  }
+
+  .pfand-tile{
+    background:var(--terracotta-dim);
+    border:1px solid var(--terracotta);
+    border-radius:var(--radius);
+    padding:16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    cursor:pointer;
+    user-select:none;
+    -webkit-user-select:none;
+    -webkit-touch-callout:none;
+    touch-action:manipulation;
+    transition:transform 0.08s ease, background 0.15s ease;
+    position:relative;
+  }
+  .pfand-tile:active{ transform:scale(0.97); }
+  .pfand-tile:focus-visible{ outline:2px solid var(--terracotta); outline-offset:2px; }
+  .pfand-tile.removing{ animation:tileShake 0.32s ease; }
+  @media (prefers-reduced-motion: reduce){
+    .pfand-tile.removing{ animation:none; }
+  }
+  .pfand-label{ display:flex; align-items:center; gap:10px; font-weight:600; font-size:15px; }
+  .pfand-minus{
+    width:26px; height:26px; border-radius:50%;
+    background:var(--terracotta);
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px; font-weight:700; flex:none;
+  }
+  .pfand-price{ font-family:'Space Mono', monospace; font-weight:700; font-size:15px; }
+  .pfand-tile .drink-count{ background:var(--text); color:var(--terracotta-dim); }
+
+  .hint{
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:10px;
+    line-height:1.5;
+  }
+  .hint.center{ text-align:center; margin-top:8px; }
+
+  /* ---------- Edit Mode ---------- */
+  .edit-row{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:10px 10px;
+    margin-bottom:8px;
+  }
+  .edit-row-main{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .edit-row-main input[type="text"]{
+    flex:1 1 auto;
+    min-width:0;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:10px 10px;
+    font-size:14px;
+    font-weight:600;
+  }
+  .edit-row .price-field{
+    display:flex; align-items:center;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:0 8px;
+    flex:0 0 92px;
+  }
+  .edit-row .price-field span{ color:var(--text-muted); font-size:13px; margin-right:4px; }
+  .edit-row input[type="number"]{
+    width:100%;
+    background:transparent;
+    border:none;
+    padding:10px 0;
+    font-family:'Space Mono', monospace;
+    font-size:14px;
+    font-weight:700;
+    color:var(--gold);
+  }
+  .edit-row input:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+  .edit-row input::-webkit-outer-spin-button,
+  .edit-row input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .edit-row input[type=number]{ -moz-appearance:textfield; }
+
+  .category-select{
+    width:100%;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:9px 10px;
+    font-size:13px;
+    font-weight:600;
+    color:var(--text-muted);
+    -webkit-appearance:none;
+    appearance:none;
+    cursor:pointer;
+  }
+  .category-select:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+
+  .delete-btn{
+    flex:none;
+    width:36px; height:36px;
+    border-radius:8px;
+    background:transparent;
+    border:1px solid var(--line);
+    color:var(--text-muted);
+    font-size:16px;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  .delete-btn:active{ background:var(--terracotta-dim); border-color:var(--terracotta); color:var(--text); }
+
+  .add-drink-btn{
+    width:100%;
+    padding:13px;
+    border-radius:var(--radius);
+    border:1.5px dashed var(--gold-dim);
+    background:transparent;
+    color:var(--gold);
+    font-weight:600;
+    font-size:14px;
+    cursor:pointer;
+    margin-top:4px;
+    touch-action:manipulation;
+  }
+  .add-drink-btn:active{ background:rgba(227,179,65,0.08); }
+
+  .primary-btn{
+    width:100%;
+    padding:17px;
+    border-radius:var(--radius);
+    border:none;
+    background:var(--gold);
+    color:#1b2620;
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    touch-action:manipulation;
+    box-shadow:0 8px 20px -6px rgba(227,179,65,0.45);
+  }
+  .primary-btn:active{ transform:scale(0.98); }
+
+  .reset-btn{
+    width:100%;
+    padding:13px;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--text-muted);
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    margin-top:10px;
+    touch-action:manipulation;
+  }
+  .reset-btn:active{ background:var(--surface-2); }
+
+  .empty-state{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:13px;
+    padding:30px 10px;
+  }
+
+  /* ---------- Bottom Bar: Neuer Kunde ---------- */
+  .bottom-bar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    z-index:20;
+    background:linear-gradient(180deg, transparent, var(--bg) 40%, var(--bg));
+    padding-top:26px;
+  }
+  .bottom-bar.hidden{ display:none; }
+  .bottom-bar-inner{
+    max-width:640px;
+    margin:0 auto;
+    padding:0 18px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Nebenmenü: Tagesstatistik ---------- */
+  .stats-backdrop{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.55);
+    z-index:40;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.25s ease;
+  }
+  .stats-backdrop.open{ opacity:1; pointer-events:auto; }
+
+  .stats-panel{
+    position:fixed;
+    top:0; right:0; bottom:0;
+    width:min(360px, 86vw);
+    background:var(--surface);
+    border-left:1px solid var(--line);
+    z-index:50;
+    transform:translateX(100%);
+    transition:transform 0.28s ease;
+    overflow-y:auto;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    box-shadow:-16px 0 40px rgba(0,0,0,0.45);
+  }
+  .stats-panel.open{ transform:translateX(0); }
+  @media (prefers-reduced-motion: reduce){
+    .stats-panel{ transition:none; }
+    .stats-backdrop{ transition:none; }
+  }
+
+  .stats-panel-header{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px;
+  }
+  .stats-title{
+    font-family:'Anton', sans-serif;
+    font-size:20px;
+    letter-spacing:0.02em;
+    color:var(--text);
+  }
+
+  .stat-block{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+    text-align:center;
+    margin-bottom:10px;
+  }
+  .stat-value{
+    font-family:'Anton', sans-serif;
+    font-size:36px;
+    color:var(--gold);
+    line-height:1;
+  }
+  .stat-value.negative{ color:var(--danger); }
+  .stat-label{
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-top:6px;
+  }
+
+  .stat-row{
+    display:flex; gap:10px;
+  }
+  .stat-row .stat-block{ flex:1; }
+  .stat-row .stat-value{ font-size:28px; }
+
+  .sold-list{ margin-top:4px; }
+  .sold-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 2px;
+    border-bottom:1px solid var(--line);
+  }
+  .sold-row:last-child{ border-bottom:none; }
+  .sold-name{ font-weight:600; font-size:14px; flex:1; min-width:0; overflow-wrap:break-word; }
+  .sold-count{
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--text-muted);
+    flex:none;
+  }
+  .sold-revenue{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:14px;
+    color:var(--gold);
+    flex:none;
+    min-width:64px;
+    text-align:right;
+  }
+
+  /* ---------- Eigener Bestätigungs-Dialog (statt confirm()) ---------- */
+  .confirm-backdrop{
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.6);
+    z-index:60;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.2s ease;
+  }
+  .confirm-backdrop.open{ opacity:1; pointer-events:auto; }
+
+  .confirm-modal{
+    position:fixed;
+    left:50%; top:50%;
+    transform:translate(-50%, -50%) scale(0.92);
+    width:min(320px, 86vw);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:22px 20px;
+    z-index:70;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.2s ease, transform 0.2s ease;
+    box-shadow:0 20px 50px rgba(0,0,0,0.5);
+  }
+  .confirm-modal.open{ opacity:1; pointer-events:auto; transform:translate(-50%, -50%) scale(1); }
+  @media (prefers-reduced-motion: reduce){
+    .confirm-backdrop, .confirm-modal{ transition:none; }
+  }
+
+  .confirm-message{
+    font-size:15px;
+    line-height:1.5;
+    margin-bottom:18px;
+    text-align:center;
+  }
+  .confirm-actions{ display:flex; gap:10px; }
+  .confirm-actions button{
+    flex:1;
+    padding:13px;
+    border-radius:10px;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    touch-action:manipulation;
+    border:1px solid var(--line);
+  }
+  .confirm-cancel{ background:var(--surface-2); color:var(--text); }
+  .confirm-cancel:active{ background:var(--surface-2-hover); }
+  .confirm-ok{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .confirm-ok:active{ transform:scale(0.97); }
+
+  /* ---------- Rückgeld-Rechner (Karte in der Hauptansicht) ---------- */
+  .change-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px;
+  }
+
+  .change-due-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    margin-bottom:14px;
+  }
+  .change-due-label{
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:600;
+  }
+  .change-due-amount{
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:18px;
+    color:var(--text);
+  }
+
+  .change-input-row{ margin-bottom:12px; }
+  .change-input-label{
+    display:block;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .change-price-field{
+    display:flex; align-items:center;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:4px 14px;
+  }
+  .change-price-field span{ color:var(--text-muted); font-size:16px; margin-right:6px; }
+  .change-price-field input{
+    flex:1;
+    background:transparent;
+    border:none;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:20px;
+    color:var(--gold);
+    padding:12px 0;
+  }
+  .change-price-field input:focus-visible{ outline:2px solid var(--gold); outline-offset:1px; }
+  .change-price-field input::-webkit-outer-spin-button,
+  .change-price-field input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .change-price-field input[type=number]{ -moz-appearance:textfield; }
+
+  .cash-buttons-row{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:8px;
+    margin-top:12px;
+    margin-bottom:18px;
+  }
+  .cash-btn{
+    padding:12px 8px;
+    border-radius:10px;
+    border:1px solid var(--gold-dim);
+    background:transparent;
+    color:var(--gold);
+    font-weight:700;
+    font-size:15px;
+    font-family:'Space Mono', monospace;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  .cash-btn:active{ background:rgba(227,179,65,0.12); }
+
+  .change-result{
+    text-align:center;
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px 14px;
+    margin-bottom:14px;
+  }
+  .change-result-value{
+    font-family:'Anton', sans-serif;
+    font-size:40px;
+    line-height:1;
+    color:var(--gold);
+  }
+  .change-result.negative .change-result-value{ color:var(--danger); }
+  .change-result-label{
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    margin-top:8px;
+  }
+
+  /* ---------- Bereichs-Auswahl (Tag + Bar) ---------- */
+  .area-info{
+    text-align:left;
+    font-size:12.5px;
+    color:var(--text-muted);
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:center;
+    gap:4px;
+  }
+  .area-info .area-pill{
+    background:var(--surface-2);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:4px 10px;
+    font-weight:600;
+    color:var(--text);
+  }
+  .area-info .area-change-btn{
+    background:transparent;
+    border:1px solid var(--gold-dim);
+    color:var(--gold);
+    border-radius:20px;
+    padding:4px 10px;
+    font-size:11.5px;
+    font-weight:700;
+    cursor:pointer;
+    touch-action:manipulation;
+  }
+  .area-info .area-change-btn:active{ background:rgba(227,179,65,0.12); }
+
+  .selector-overlay{
+    position:fixed; inset:0;
+    z-index:100;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(227,179,65,0.10), transparent 55%),
+      var(--bg);
+    overflow-y:auto;
+    padding:calc(28px + env(safe-area-inset-top)) 20px calc(28px + env(safe-area-inset-bottom));
+  }
+  .selector-overlay.hidden{ display:none; }
+
+  .selector-inner{
+    max-width:520px;
+    margin:0 auto;
+  }
+
+  .selector-title{
+    font-family:'Anton', sans-serif;
+    font-size:26px;
+    letter-spacing:0.01em;
+    color:var(--text);
+    text-align:center;
+    margin-bottom:4px;
+  }
+  .selector-subtitle{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:13px;
+    margin-bottom:26px;
+  }
+
+  .selector-group{ margin-bottom:28px; }
+  .selector-group-label{
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--text-muted);
+    font-weight:600;
+    margin-bottom:10px;
+  }
+
+  .selector-tiles{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .selector-tile{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:var(--surface-2);
+    border:1.5px solid var(--line);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    cursor:pointer;
+    touch-action:manipulation;
+    text-align:left;
+  }
+  .selector-tile:active{ transform:scale(0.98); }
+  .selector-tile.selected{
+    border-color:var(--gold);
+    background:var(--gold-dim);
+  }
+  .selector-tile.disabled{
+    cursor:not-allowed;
+    opacity:0.4;
+    filter:grayscale(0.4);
+  }
+  .selector-tile.disabled:active{ transform:none; }
+  .selector-tile-name{ font-weight:700; font-size:16px; }
+  .selector-tile-desc{ font-size:12px; color:var(--text-muted); margin-top:3px; }
+  .selector-tile-check{
+    flex:none;
+    width:24px; height:24px;
+    border-radius:50%;
+    border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+    color:transparent;
+  }
+  .selector-tile.selected .selector-tile-check{
+    border-color:var(--gold);
+    background:var(--gold);
+    color:#1b2620;
+  }
+
+  .selector-confirm-btn{
+    width:100%;
+    padding:17px;
+    border-radius:var(--radius);
+    border:none;
+    background:var(--gold);
+    color:#1b2620;
+    font-weight:700;
+    font-size:16px;
+    cursor:pointer;
+    touch-action:manipulation;
+    box-shadow:0 8px 20px -6px rgba(227,179,65,0.45);
+  }
+  .selector-confirm-btn:disabled{
+    opacity:0.4;
+    box-shadow:none;
+    cursor:not-allowed;
+  }
+  .selector-confirm-btn:not(:disabled):active{ transform:scale(0.98); }
+
+  .selector-cancel-btn{
+    width:100%;
+    padding:13px;
+    border-radius:var(--radius);
+    border:1px solid var(--line);
+    background:transparent;
+    color:var(--text-muted);
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+    margin-top:10px;
+    touch-action:manipulation;
+  }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="header-top">
+      <div class="area-info" id="areaInfo"></div>
+      <div class="header-actions">
+        <button class="icon-btn" id="areaToggleBtn" aria-label="Abend und Bar wechseln" title="Abend und Bar wechseln">🔄</button>
+        <button class="icon-btn" id="editToggleBtn" aria-label="Getränke bearbeiten" title="Getränke bearbeiten">✎</button>
+        <button class="icon-btn" id="statsToggleBtn" aria-label="Tagesübersicht öffnen" title="Tagesübersicht">📊</button>
+      </div>
+    </div>
+    <div class="total-row" id="totalRow">
+      <span class="total-amount" id="totalAmount">0,00 €</span>
+    </div>
+    <div class="total-rule"></div>
+    <div class="breakdown" id="breakdown">Noch nichts ausgewählt</div>
+  </header>
+
+  <main id="main">
+    <!-- wird per JS befüllt -->
+  </main>
+
+</div>
+
+<div class="selector-overlay hidden" id="selectorOverlay">
+  <div class="selector-inner">
+    <div class="selector-title">Wo geht's los?</div>
+    <div class="selector-subtitle">Abend und Bar auswählen – kann später jederzeit geändert werden.</div>
+
+    <div class="selector-group">
+      <div class="selector-group-label">Welcher Abend?</div>
+      <div class="selector-tiles" id="tagTiles"></div>
+    </div>
+
+    <div class="selector-group">
+      <div class="selector-group-label">An welcher Bar arbeitest du?</div>
+      <div class="selector-tiles" id="bereichTiles"></div>
+    </div>
+
+    <button class="selector-confirm-btn" id="selectorConfirmBtn" disabled>Übernehmen</button>
+    <button class="selector-cancel-btn hidden" id="selectorCancelBtn">Abbrechen</button>
+  </div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <div class="bottom-bar-inner">
+    <button class="primary-btn" id="newCustomerBtn">✓ Neuer Kunde</button>
+    <button class="reset-btn" id="discardBtn">Bestellung verwerfen</button>
+    <div class="hint center">„Neuer Kunde" speichert den Bon im Tagesumsatz · „Bestellung verwerfen" löscht ihn ohne zu speichern</div>
+  </div>
+</div>
+
+<div class="stats-backdrop" id="statsBackdrop"></div>
+<div class="stats-panel" id="statsPanel" role="dialog" aria-label="Tagesübersicht" aria-hidden="true">
+  <div class="stats-panel-header">
+    <span class="stats-title">Tagesübersicht</span>
+    <button class="icon-btn" id="statsCloseBtn" aria-label="Schließen">✕</button>
+  </div>
+
+  <div class="stat-block">
+    <div class="stat-value" id="dailyRevenueAmount">0,00 €</div>
+    <div class="stat-label">Tagesumsatz</div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-block">
+      <div class="stat-value" id="customersServedCount">0</div>
+      <div class="stat-label">Kunden heute</div>
+    </div>
+  </div>
+
+  <div class="section-label">Verkauft heute</div>
+  <div class="sold-list" id="soldList"></div>
+
+  <button class="reset-btn" id="resetDayBtn">Tagesstatistik zurücksetzen</button>
+</div>
+
+<div class="confirm-backdrop" id="confirmBackdrop"></div>
+<div class="confirm-modal" id="confirmModal" role="alertdialog" aria-hidden="true">
+  <div class="confirm-message" id="confirmMessage"></div>
+  <div class="confirm-actions">
+    <button class="confirm-cancel" id="confirmCancelBtn">Abbrechen</button>
+    <button class="confirm-ok" id="confirmOkBtn">Löschen</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Zustand ----------
+  let nextId = 1;
+  function uid(){ return "d" + (nextId++); }
+
+  // Kategorien für die Getränke-Unterteilung
+  const CATEGORIES = [
+    { id: "alkoholisch", label: "Alkoholische Getränke" },
+    { id: "alkoholfrei",  label: "Nichtalkoholische Getränke" },
+    { id: "wein",         label: "Wein" },
+    { id: "bar",          label: "An unserer Bar" }
+  ];
+  const DEFAULT_CATEGORY = "alkoholfrei";
+
+  // ---------- Tage & Bereiche ----------
+  const TAGS = [
+    { id: "italien", name: "Italienische Sommernacht", desc: "Mit Wein-Bar, Aperol & Co." },
+    { id: "bayern",  name: "Sommernacht in Tracht",     desc: "Bayerischer Abend" }
+  ];
+  const BEREICHE = [
+    { id: "schank", name: "Schankwagen", desc: "Bier, Radler & Alkoholfreies" },
+    { id: "bar",    name: "Bar",         desc: "Spirituosen, Stamperl & Mischgetränke" },
+    { id: "wein",   name: "Wein-Bar",    desc: "Wein, Cocktails & Aperitivo" }
+  ];
+
+  // An diesen Tagen gibt es bestimmte Bereiche nicht - werden in der Auswahl gesperrt.
+  // z.B. bei "Sommernacht in Tracht" gibt es keine Wein-Bar.
+  const DISABLED_BEREICHE_BY_TAG = {
+    bayern: ["wein"]
+  };
+  function isBereichDisabled(tagId, bereichId){
+    const list = DISABLED_BEREICHE_BY_TAG[tagId];
+    return !!(list && list.includes(bereichId));
+  }
+
+  // Getränke je Preisliste, so benannt wie auf den Preislisten. Bei Weinen
+  // ohne die Regions-/Zusatzbeschreibung. Pro Ausschank/Tag getrennt, damit
+  // Änderungen sich nicht gegenseitig überschreiben.
+  const DEFAULT_CATALOGS = {
+    italien: {
+      schank: [
+        { name: "Bier, Weißbier",     price: 6.50, category: "alkoholisch" },
+        { name: "Radler, Russ",       price: 6.50, category: "alkoholisch" },
+        { name: "Alkoholfreies Bier", price: 6.00, category: "alkoholfrei" },
+        { name: "Limonade",           price: 6.00, category: "alkoholfrei" },
+        { name: "Schorle",            price: 6.00, category: "alkoholfrei" },
+        { name: "Spezi",              price: 6.00, category: "alkoholfrei" },
+        { name: "Wasser",             price: 5.00, category: "alkoholfrei" }
+      ],
+      bar: [
+        { name: "Spirituosen & Mischgetränke", price: 8.50, category: "bar" },
+        { name: "Stamperl",                    price: 2.00, category: "bar" },
+        { name: "Weinschorle",                 price: 6.00, category: "bar" }
+      ],
+      wein: [
+        { name: "Aperol Spritz",                          price: 8.50, category: "bar" },
+        { name: "Kraiburger Spezial",                     price: 8.50, category: "bar" },
+        { name: "Campari Soda Orange / Limoncello Spritz",price: 8.50, category: "bar" },
+        { name: "Weinschorle",                            price: 6.00, category: "bar" },
+        { name: "Rotwein - Merlot",                       price: 20.00, category: "wein" },
+        { name: "Rotwein - Primitivo",                    price: 23.00, category: "wein" },
+        { name: "Weißwein - Lugana",                      price: 30.00, category: "wein" },
+        { name: "Weißwein - Pinot Grigio",                price: 20.00, category: "wein" },
+        { name: "Rosé - Rosa dei Frati",                  price: 30.00, category: "wein" },
+        { name: "Glas-Pfand",                              price: 2.00, category: "wein" }
+      ]
+    },
+    bayern: {
+      schank: [
+        { name: "Bier, Weißbier",       price: 6.50, category: "alkoholisch" },
+        { name: "Radler, Russ",         price: 6.50, category: "alkoholisch" },
+        { name: "Alkoholfreies Bier",   price: 6.00, category: "alkoholfrei" },
+        { name: "Rotwein - Dornfelder", price: 17.00, category: "wein" },
+        { name: "Rosé - Dornfelder",    price: 17.00, category: "wein" },
+        { name: "Weißwein - Grauer Burgunder", price: 18.00, category: "wein" },
+        { name: "Limonade",             price: 6.00, category: "alkoholfrei" },
+        { name: "Schorle",              price: 6.00, category: "alkoholfrei" },
+        { name: "Spezi",                price: 6.00, category: "alkoholfrei" },
+        { name: "Wasser",               price: 5.00, category: "alkoholfrei" },
+        { name: "Glas-Pfand",           price: 2.00, category: "wein" }
+      ],
+      bar: [
+        { name: "Aperol Spritz",                 price: 8.50, category: "bar" },
+        { name: "Kraiburger Spezial",             price: 8.50, category: "bar" },
+        { name: "Spirituosen & Mischgetränke",    price: 8.50, category: "bar" },
+        { name: "Stamperl",                       price: 2.00, category: "bar" },
+        { name: "Weinschorle",                    price: 6.00, category: "bar" }
+      ],
+      wein: [
+        { name: "Rotwein - Dornfelder", price: 17.00, category: "wein" },
+        { name: "Rosé - Dornfelder",    price: 17.00, category: "wein" },
+        { name: "Weißwein - Grauer Burgunder", price: 18.00, category: "wein" },
+        { name: "Glas-Pfand",           price: 2.00, category: "wein" }
+      ]
+    }
+  };
+
+  function buildCatalog(tagId, bereichId){
+    const list = (DEFAULT_CATALOGS[tagId] && DEFAULT_CATALOGS[tagId][bereichId]) || [];
+    return list.map(d => ({ id: uid(), name: d.name, price: d.price, count: 0, category: d.category }));
+  }
+
+  function freshAreaData(tagId, bereichId){
+    return {
+      drinks: buildCatalog(tagId, bereichId),
+      pfand: { price: 2.00, count: 0 },
+      dailyRevenue: 0,
+      customersServed: 0,
+      soldStats: {}
+    };
+  }
+
+  // Auswahl: aktueller Tag / Bereich
+  let selection = { tag: null, bereich: null };
+  // Daten je Kombination "tag:bereich", damit Bearbeitungen nur dort gespeichert werden
+  let areaData = {};
+
+  function areaKey(tag, bereich){ return tag + ":" + bereich; }
+
+  function getCurrentArea(){
+    if (!selection.tag || !selection.bereich) return null;
+    const key = areaKey(selection.tag, selection.bereich);
+    if (!areaData[key]) areaData[key] = freshAreaData(selection.tag, selection.bereich);
+    return areaData[key];
+  }
+
+  // Die folgenden Variablen zeigen immer auf die Daten des aktuell gewählten
+  // Bereichs (Tag + Bar). Sie werden bei jedem Bereichswechsel neu gesetzt.
+  let drinks = [];
+  let pfand = { price: 2.00, count: 0 };
+  let dailyRevenue = 0;
+  let customersServed = 0;
+  let soldStats = {};
+
+  function bindCurrentArea(){
+    const area = getCurrentArea();
+    if (!area){
+      drinks = []; pfand = { price: 2.00, count: 0 };
+      dailyRevenue = 0; customersServed = 0; soldStats = {};
+      return;
+    }
+    drinks = area.drinks;
+    pfand = area.pfand;
+    dailyRevenue = area.dailyRevenue;
+    customersServed = area.customersServed;
+    soldStats = area.soldStats;
+  }
+
+  // Schreibt die lokalen Variablen zurück in den Datensatz des aktuellen Bereichs
+  // (nötig, da dailyRevenue/customersServed als primitive Werte kopiert werden)
+  function syncCurrentAreaBack(){
+    const area = getCurrentArea();
+    if (!area) return;
+    area.drinks = drinks;
+    area.pfand = pfand;
+    area.dailyRevenue = dailyRevenue;
+    area.customersServed = customersServed;
+    area.soldStats = soldStats;
+  }
+
+  let editMode = false;
+  let cashReceived = null; // Rückgeld-Rechner: eingegebenes Bargeld (null = noch nichts eingegeben)
+
+  const LONG_PRESS_MS = 550;
+  const POST_LONGPRESS_LOCK_MS = 300; // Sperrzeit nach langem Drücken, damit kein Phantom-Tap einen Artikel wieder hinzufügt
+  let inputLockedUntil = 0;
+
+  // ---------- Speichern & Laden (überlebt das Neuladen der Seite) ----------
+  const STORAGE_KEY = "theke-kasse-state-v5";
+
+  function saveState(){
+    syncCurrentAreaBack();
+    try {
+      const serializedAreas = {};
+      Object.keys(areaData).forEach(key => {
+        const a = areaData[key];
+        serializedAreas[key] = {
+          drinks: a.drinks.map(d => ({ id: d.id, name: d.name, price: d.price, count: d.count, category: d.category })),
+          pfand: { price: a.pfand.price, count: a.pfand.count },
+          dailyRevenue: a.dailyRevenue,
+          customersServed: a.customersServed,
+          soldStats: a.soldStats
+        };
+      });
+      const data = { selection: selection, areas: serializedAreas };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      // z.B. privater Browser-Modus oder Speicher voll - App läuft dann einfach ohne Speicherung weiter
+    }
+  }
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (!data) return;
+
+      if (data.selection && typeof data.selection === "object"){
+        const tagOk = TAGS.some(t => t.id === data.selection.tag);
+        const bereichOk = BEREICHE.some(b => b.id === data.selection.bereich);
+        selection = { tag: tagOk ? data.selection.tag : null, bereich: bereichOk ? data.selection.bereich : null };
+      }
+
+      if (data.areas && typeof data.areas === "object"){
+        let maxNum = 0;
+        Object.keys(data.areas).forEach(key => {
+          const rawArea = data.areas[key];
+          if (!rawArea) return;
+          const a = freshAreaData(null, null); // leerer Rahmen, wird gleich befüllt
+          if (Array.isArray(rawArea.drinks)){
+            a.drinks = rawArea.drinks.map(d => {
+              const id = (typeof d.id === "string" && d.id) ? d.id : uid();
+              const m = /^d(\d+)$/.exec(id);
+              if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+              return {
+                id: id,
+                name: typeof d.name === "string" ? d.name : "Getränk",
+                price: (typeof d.price === "number" && !isNaN(d.price)) ? d.price : 0,
+                count: 0,
+                category: CATEGORIES.some(c => c.id === d.category) ? d.category : DEFAULT_CATEGORY
+              };
+            });
+          }
+          if (rawArea.pfand && typeof rawArea.pfand.price === "number" && !isNaN(rawArea.pfand.price)){
+            a.pfand.price = rawArea.pfand.price;
+          }
+          if (typeof rawArea.dailyRevenue === "number" && !isNaN(rawArea.dailyRevenue)) a.dailyRevenue = rawArea.dailyRevenue;
+          if (typeof rawArea.customersServed === "number" && !isNaN(rawArea.customersServed)) a.customersServed = rawArea.customersServed;
+          if (rawArea.soldStats && typeof rawArea.soldStats === "object") a.soldStats = rawArea.soldStats;
+          areaData[key] = a;
+        });
+        nextId = Math.max(nextId, maxNum + 1);
+      }
+    } catch (e) {
+      // Beschädigte oder fehlende Daten - App startet dann einfach mit den Standardwerten
+    }
+
+    bindCurrentArea();
+  }
+
+  // ---------- Helfer ----------
+  function round2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+  function formatEUR(n){
+    return n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+  }
+
+  function calcTotal(){
+    const drinksSum = drinks.reduce((s, d) => s + d.price * d.count, 0);
+    return round2(drinksSum - pfand.price * pfand.count);
+  }
+
+  function vibrate(ms){
+    if (navigator.vibrate) { try { navigator.vibrate(ms); } catch(e){} }
+  }
+
+  // ---------- Render: Header ----------
+  function renderHeader(){
+    const total = calcTotal();
+    const totalEl = document.getElementById("totalAmount");
+    totalEl.textContent = formatEUR(total);
+    totalEl.classList.toggle("negative", total < 0);
+
+    const parts = [];
+    drinks.forEach(d => { if (d.count > 0) parts.push(d.name + " ×" + d.count); });
+    if (pfand.count > 0) parts.push("Pfand −" + pfand.count);
+
+    document.getElementById("breakdown").textContent =
+      parts.length ? parts.join("  ·  ") : "Noch nichts ausgewählt";
+
+    document.getElementById("editToggleBtn").classList.toggle("active", editMode);
+
+    const areaInfo = document.getElementById("areaInfo");
+    areaInfo.innerHTML = "";
+    if (selection.tag && selection.bereich){
+      const tagObj = TAGS.find(t => t.id === selection.tag);
+      const bereichObj = BEREICHE.find(b => b.id === selection.bereich);
+
+      const tagPill = document.createElement("span");
+      tagPill.className = "area-pill";
+      tagPill.textContent = tagObj ? tagObj.name : "";
+      areaInfo.appendChild(tagPill);
+
+      const bereichPill = document.createElement("span");
+      bereichPill.className = "area-pill";
+      bereichPill.textContent = bereichObj ? bereichObj.name : "";
+      areaInfo.appendChild(bereichPill);
+    }
+  }
+
+  // ---------- Render: normaler Modus ----------
+  function renderNormal(main){
+    main.innerHTML = "";
+
+    CATEGORIES.forEach(cat => {
+      const drinksInCat = drinks.filter(d => (d.category || DEFAULT_CATEGORY) === cat.id);
+      if (drinksInCat.length === 0) return; // leere Kategorien werden nicht angezeigt
+
+      const catLabel = document.createElement("div");
+      catLabel.className = "section-label";
+      catLabel.textContent = cat.label;
+      main.appendChild(catLabel);
+
+      const grid = document.createElement("div");
+      grid.className = "drink-grid";
+
+      drinksInCat.forEach(d => {
+        const tile = document.createElement("button");
+        tile.className = "drink-tile";
+        tile.setAttribute("aria-label", d.name + ", " + formatEUR(d.price) + ". Tippen zum Hinzufügen, lange drücken zum Entfernen.");
+        tile.innerHTML =
+          '<span class="drink-name"></span>' +
+          '<span class="drink-price"></span>' +
+          (d.count > 0 ? '<span class="drink-count">' + d.count + '</span>' : "");
+        tile.querySelector(".drink-name").textContent = d.name;
+        tile.querySelector(".drink-price").textContent = formatEUR(d.price);
+
+        attachPressHandlers(tile, {
+          onTap: () => {
+            d.count += 1;
+            updateCountBadge(tile, d.count);
+            renderHeader();
+            renderChangeCalc();
+            saveState();
+          },
+          onLongPress: () => {
+            if (d.count > 0){
+              d.count -= 1;
+              vibrate(35);
+              flashRemoving(tile);
+              updateCountBadge(tile, d.count);
+              renderHeader();
+              renderChangeCalc();
+              saveState();
+            }
+          }
+        });
+
+        grid.appendChild(tile);
+      });
+
+      main.appendChild(grid);
+    });
+
+    const pfandLabel = document.createElement("div");
+    pfandLabel.className = "section-label";
+    pfandLabel.textContent = "Pfand";
+    main.appendChild(pfandLabel);
+
+    const pfandTile = document.createElement("button");
+    pfandTile.className = "pfand-tile";
+    pfandTile.setAttribute("aria-label", "Pfand zurückgeben, " + formatEUR(pfand.price) + ". Tippen zum Abziehen, lange drücken zum Rückgängigmachen.");
+    pfandTile.innerHTML =
+      '<span class="pfand-label"><span class="pfand-minus">−</span>Pfand zurückgeben</span>' +
+      '<span class="pfand-price"></span>' +
+      (pfand.count > 0 ? '<span class="drink-count">' + pfand.count + '</span>' : "");
+    pfandTile.querySelector(".pfand-price").textContent = formatEUR(pfand.price);
+
+    attachPressHandlers(pfandTile, {
+      onTap: () => {
+        pfand.count += 1;
+        updateCountBadge(pfandTile, pfand.count);
+        renderHeader();
+        renderChangeCalc();
+        saveState();
+      },
+      onLongPress: () => {
+        if (pfand.count > 0){
+          pfand.count -= 1;
+          vibrate(35);
+          flashRemoving(pfandTile);
+          updateCountBadge(pfandTile, pfand.count);
+          renderHeader();
+          renderChangeCalc();
+          saveState();
+        }
+      }
+    });
+
+    main.appendChild(pfandTile);
+
+    const changeLabel = document.createElement("div");
+    changeLabel.className = "section-label";
+    changeLabel.textContent = "Rückgeld-Rechner";
+    main.appendChild(changeLabel);
+
+    const changeCard = document.createElement("div");
+    changeCard.className = "change-card";
+    changeCard.innerHTML =
+      '<div class="change-due-row">' +
+        '<span class="change-due-label">Zu zahlen</span>' +
+        '<span class="change-due-amount" id="changeDueAmount">0,00 €</span>' +
+      '</div>' +
+      '<div class="change-input-row">' +
+        '<span class="change-input-label">Erhaltenes Bargeld</span>' +
+        '<div class="change-price-field">' +
+          '<span>€</span>' +
+          '<input type="number" id="cashReceivedInput" inputmode="decimal" step="0.10" min="0" placeholder="0,00" aria-label="Erhaltenes Bargeld in Euro">' +
+        '</div>' +
+      '</div>' +
+      '<div class="cash-buttons-row" id="cashButtonsRow"></div>' +
+      '<div class="change-result" id="changeResult">' +
+        '<div class="change-result-value" id="changeResultAmount">–,–– €</div>' +
+        '<div class="change-result-label" id="changeResultLabel">Rückgeld</div>' +
+      '</div>' +
+      '<button class="reset-btn" id="changeResetBtn">Zurücksetzen</button>';
+    main.appendChild(changeCard);
+
+    const cashInput = changeCard.querySelector("#cashReceivedInput");
+    cashInput.value = (cashReceived === null || isNaN(cashReceived)) ? "" : cashReceived.toFixed(2);
+    cashInput.addEventListener("input", (e) => {
+      const raw = e.target.value.replace(",", ".");
+      const v = parseFloat(raw);
+      cashReceived = (raw === "" || isNaN(v)) ? null : v;
+      renderChangeCalc();
+    });
+
+    // Münz- und Schein-Buttons werden in renderChangeCalc() über renderCashButtons() erzeugt,
+    // damit sie nur sichtbar sind, sobald tatsächlich etwas zu zahlen ist.
+
+    changeCard.querySelector("#changeResetBtn").addEventListener("click", () => {
+      cashReceived = null;
+      cashInput.value = "";
+      renderChangeCalc();
+    });
+
+    renderChangeCalc();
+
+    const hint = document.createElement("div");
+    hint.className = "hint";
+    hint.textContent = "Tippen fügt hinzu · lange drücken entfernt eins · ✎ oben zum Bearbeiten der Liste · 📊 oben für die Tagesübersicht";
+    main.appendChild(hint);
+  }
+
+  function flashRemoving(el){
+    el.classList.add("removing");
+    setTimeout(() => el.classList.remove("removing"), 320);
+  }
+
+  // Aktualisiert nur das Zähler-Badge auf einer Kachel, ohne den Button selbst neu zu erzeugen
+  // (wichtig: so bleibt während des langen Drückens immer dasselbe DOM-Element unter dem Finger)
+  function updateCountBadge(tile, count){
+    let badge = tile.querySelector(".drink-count");
+    if (count > 0){
+      if (!badge){
+        badge = document.createElement("span");
+        badge.className = "drink-count";
+        tile.appendChild(badge);
+      }
+      badge.textContent = count;
+    } else if (badge){
+      badge.remove();
+    }
+  }
+
+  // ---------- Render: Bearbeitungsmodus ----------
+  function renderEdit(main){
+    main.innerHTML = "";
+
+    const label = document.createElement("div");
+    label.className = "section-label";
+    label.textContent = "Getränke bearbeiten";
+    main.appendChild(label);
+
+    drinks.forEach(d => {
+      const row = document.createElement("div");
+      row.className = "edit-row";
+
+      const mainRow = document.createElement("div");
+      mainRow.className = "edit-row-main";
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.className = "drink-name-input";
+      nameInput.value = d.name;
+      nameInput.setAttribute("aria-label", "Name des Getränks");
+      nameInput.addEventListener("input", () => { d.name = nameInput.value; renderHeader(); saveState(); });
+
+      const priceField = document.createElement("div");
+      priceField.className = "price-field";
+      const span = document.createElement("span");
+      span.textContent = "€";
+      const priceInput = document.createElement("input");
+      priceInput.type = "number";
+      priceInput.step = "0.10";
+      priceInput.min = "0";
+      priceInput.value = d.price.toFixed(2);
+      priceInput.setAttribute("aria-label", "Preis in Euro");
+      priceInput.addEventListener("input", () => {
+        const v = parseFloat(priceInput.value);
+        d.price = isNaN(v) ? 0 : v;
+        renderHeader();
+        saveState();
+      });
+      priceField.appendChild(span);
+      priceField.appendChild(priceInput);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "delete-btn";
+      delBtn.innerHTML = "🗑";
+      delBtn.setAttribute("aria-label", "Getränk löschen");
+      delBtn.addEventListener("click", () => {
+        showConfirm('„' + d.name + '" wirklich löschen?', "Löschen", () => {
+          drinks = drinks.filter(x => x.id !== d.id);
+          renderAll();
+        });
+      });
+
+      mainRow.appendChild(nameInput);
+      mainRow.appendChild(priceField);
+      mainRow.appendChild(delBtn);
+
+      const categorySelect = document.createElement("select");
+      categorySelect.className = "category-select";
+      categorySelect.setAttribute("aria-label", "Kategorie von " + d.name);
+      CATEGORIES.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat.id;
+        opt.textContent = cat.label;
+        if ((d.category || DEFAULT_CATEGORY) === cat.id) opt.selected = true;
+        categorySelect.appendChild(opt);
+      });
+      categorySelect.addEventListener("change", () => {
+        d.category = categorySelect.value;
+        renderAll();
+      });
+
+      row.appendChild(mainRow);
+      row.appendChild(categorySelect);
+      main.appendChild(row);
+    });
+
+    const addBtn = document.createElement("button");
+    addBtn.className = "add-drink-btn";
+    addBtn.textContent = "+ Getränk hinzufügen";
+    addBtn.addEventListener("click", () => {
+      drinks.push({ id: uid(), name: "Neues Getränk", price: 1.00, count: 0, category: DEFAULT_CATEGORY });
+      renderAll();
+      const inputs = main.querySelectorAll('.drink-name-input');
+      const last = inputs[inputs.length - 1];
+      if (last){ last.focus(); last.select(); }
+    });
+    main.appendChild(addBtn);
+
+    const pfandLabel = document.createElement("div");
+    pfandLabel.className = "section-label";
+    pfandLabel.textContent = "Pfand-Betrag";
+    main.appendChild(pfandLabel);
+
+    const pfandRow = document.createElement("div");
+    pfandRow.className = "edit-row";
+    const pfandMainRow = document.createElement("div");
+    pfandMainRow.className = "edit-row-main";
+    const pfandText = document.createElement("input");
+    pfandText.type = "text";
+    pfandText.value = "Pfand pro Rückgabe";
+    pfandText.disabled = true;
+    pfandText.style.opacity = "0.6";
+    const pfandPriceField = document.createElement("div");
+    pfandPriceField.className = "price-field";
+    const pfandSpan = document.createElement("span");
+    pfandSpan.textContent = "€";
+    const pfandInput = document.createElement("input");
+    pfandInput.type = "number";
+    pfandInput.step = "0.05";
+    pfandInput.min = "0";
+    pfandInput.value = pfand.price.toFixed(2);
+    pfandInput.setAttribute("aria-label", "Pfandbetrag in Euro");
+    pfandInput.addEventListener("input", () => {
+      const v = parseFloat(pfandInput.value);
+      pfand.price = isNaN(v) ? 0 : v;
+      renderHeader();
+      saveState();
+    });
+    pfandPriceField.appendChild(pfandSpan);
+    pfandPriceField.appendChild(pfandInput);
+    pfandMainRow.appendChild(pfandText);
+    pfandMainRow.appendChild(pfandPriceField);
+    pfandRow.appendChild(pfandMainRow);
+    main.appendChild(pfandRow);
+
+    if (drinks.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Keine Getränke vorhanden. Füge oben ein neues hinzu.";
+      main.insertBefore(empty, addBtn);
+    }
+
+    const doneBtn = document.createElement("button");
+    doneBtn.className = "primary-btn";
+    doneBtn.style.marginTop = "22px";
+    doneBtn.textContent = "Fertig";
+    doneBtn.addEventListener("click", () => { editMode = false; renderAll(); });
+    main.appendChild(doneBtn);
+  }
+
+  // ---------- Render: Tagesübersicht (Nebenmenü) ----------
+  function renderStatsPanel(){
+    const revEl = document.getElementById("dailyRevenueAmount");
+    revEl.textContent = formatEUR(dailyRevenue);
+    revEl.classList.toggle("negative", dailyRevenue < 0);
+
+    document.getElementById("customersServedCount").textContent = customersServed;
+
+    const list = document.getElementById("soldList");
+    list.innerHTML = "";
+
+    const entries = Object.values(soldStats).sort((a, b) => b.count - a.count);
+
+    if (entries.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = "Noch keine Verkäufe heute.";
+      list.appendChild(empty);
+      return;
+    }
+
+    entries.forEach(e => {
+      const row = document.createElement("div");
+      row.className = "sold-row";
+      row.innerHTML =
+        '<span class="sold-name"></span>' +
+        '<span class="sold-count"></span>' +
+        '<span class="sold-revenue"></span>';
+      row.querySelector(".sold-name").textContent = e.name;
+      row.querySelector(".sold-count").textContent = "× " + e.count;
+      row.querySelector(".sold-revenue").textContent = formatEUR(e.revenue);
+      list.appendChild(row);
+    });
+  }
+
+  function openStatsPanel(){
+    document.getElementById("statsPanel").classList.add("open");
+    document.getElementById("statsBackdrop").classList.add("open");
+    document.getElementById("statsPanel").setAttribute("aria-hidden", "false");
+  }
+  function closeStatsPanel(){
+    document.getElementById("statsPanel").classList.remove("open");
+    document.getElementById("statsBackdrop").classList.remove("open");
+    document.getElementById("statsPanel").setAttribute("aria-hidden", "true");
+  }
+
+  // ---------- Render: Rückgeld-Rechner ----------
+  function renderChangeCalc(){
+    const total = calcTotal();
+    document.getElementById("changeDueAmount").textContent = formatEUR(total);
+
+    const resultBox = document.getElementById("changeResult");
+    const resultAmountEl = document.getElementById("changeResultAmount");
+    const resultLabelEl = document.getElementById("changeResultLabel");
+
+    if (cashReceived === null || isNaN(cashReceived)){
+      resultAmountEl.textContent = "–,–– €";
+      resultLabelEl.textContent = "Rückgeld";
+      resultBox.classList.remove("negative");
+    } else {
+      const diff = round2(cashReceived - total);
+      if (diff < 0){
+        resultAmountEl.textContent = formatEUR(Math.abs(diff));
+        resultLabelEl.textContent = "Es fehlen noch";
+        resultBox.classList.add("negative");
+      } else {
+        resultAmountEl.textContent = formatEUR(diff);
+        resultLabelEl.textContent = "Rückgeld";
+        resultBox.classList.remove("negative");
+      }
+    }
+
+    renderCashButtons(total);
+  }
+
+  function renderCashButtons(total){
+    const row = document.getElementById("cashButtonsRow");
+    row.innerHTML = "";
+    if (total <= 0) return;
+
+    // 3x3-Raster: 5 Münzwerte + 4 Scheinwerte = 9 Buttons
+    const values = [0.10, 0.20, 0.50, 1.00, 2.00, 5, 10, 20, 50];
+    values.forEach(v => {
+      const btn = document.createElement("button");
+      btn.className = "cash-btn";
+      btn.textContent = v < 1 ? (v * 100).toFixed(0) + "¢" : v.toFixed(0) + " €";
+      btn.addEventListener("click", () => addCashReceived(v));
+      row.appendChild(btn);
+    });
+  }
+
+  function setCashReceived(v){
+    cashReceived = v;
+    document.getElementById("cashReceivedInput").value = v.toFixed(2);
+    renderChangeCalc();
+  }
+
+  function addCashReceived(v){
+    const current = (cashReceived === null || isNaN(cashReceived)) ? 0 : cashReceived;
+    cashReceived = round2(current + v);
+    document.getElementById("cashReceivedInput").value = cashReceived.toFixed(2);
+    renderChangeCalc();
+  }
+
+  // ---------- Eigener Bestätigungs-Dialog (ersetzt confirm(), das in als App
+  // installierten Seiten auf dem iPhone nicht zuverlässig funktioniert) ----------
+  let confirmCallback = null;
+
+  function showConfirm(message, confirmLabel, onConfirm){
+    document.getElementById("confirmMessage").textContent = message;
+    document.getElementById("confirmOkBtn").textContent = confirmLabel;
+    confirmCallback = onConfirm;
+    document.getElementById("confirmBackdrop").classList.add("open");
+    document.getElementById("confirmModal").classList.add("open");
+    document.getElementById("confirmModal").setAttribute("aria-hidden", "false");
+  }
+  function hideConfirm(){
+    document.getElementById("confirmBackdrop").classList.remove("open");
+    document.getElementById("confirmModal").classList.remove("open");
+    document.getElementById("confirmModal").setAttribute("aria-hidden", "true");
+    confirmCallback = null;
+  }
+
+  // ---------- Neuer Kunde: Bon abschließen & in Tagesstatistik übernehmen ----------
+  function finalizeCustomer(){
+    const hasItems = drinks.some(d => d.count > 0) || pfand.count > 0;
+    if (!hasItems) return;
+
+    const total = calcTotal();
+    dailyRevenue = round2(dailyRevenue + total);
+    customersServed += 1;
+
+    drinks.forEach(d => {
+      if (d.count > 0){
+        if (!soldStats[d.id]) soldStats[d.id] = { name: d.name, count: 0, revenue: 0 };
+        soldStats[d.id].name = d.name;
+        soldStats[d.id].count += d.count;
+        soldStats[d.id].revenue = round2(soldStats[d.id].revenue + d.price * d.count);
+        d.count = 0;
+      }
+    });
+    pfand.count = 0;
+    cashReceived = null;
+    renderAll();
+  }
+
+  // ---------- Bestellung verwerfen: aktuellen Bon löschen OHNE ihn in die Tagesstatistik zu übernehmen ----------
+  function discardCurrentOrder(){
+    const hasItems = drinks.some(d => d.count > 0) || pfand.count > 0;
+    if (!hasItems) return;
+
+    showConfirm("Aktuelle Auswahl wirklich verwerfen? Sie wird nicht im Tagesumsatz gespeichert.", "Verwerfen", () => {
+      drinks.forEach(d => { d.count = 0; });
+      pfand.count = 0;
+      cashReceived = null;
+      renderAll();
+    });
+  }
+
+  // ---------- Press-Handling (Tap vs. Lange drücken) ----------
+  function attachPressHandlers(el, { onTap, onLongPress }){
+    let timer = null;
+    let longPressFired = false;
+
+    function clear(){
+      if (timer){ clearTimeout(timer); timer = null; }
+    }
+
+    el.addEventListener("pointerdown", () => {
+      // Während der Sperrzeit nach einem langen Druck werden neue Presses ignoriert
+      // (verhindert, dass ein Phantom-Tap direkt nach dem Entfernen wieder etwas hinzufügt)
+      if (Date.now() < inputLockedUntil) return;
+
+      longPressFired = false;
+      clear();
+      timer = setTimeout(() => {
+        longPressFired = true;
+        onLongPress();
+        inputLockedUntil = Date.now() + POST_LONGPRESS_LOCK_MS;
+      }, LONG_PRESS_MS);
+    });
+
+    el.addEventListener("pointerup", () => {
+      clear();
+      if (Date.now() < inputLockedUntil) return;
+      if (!longPressFired){
+        onTap();
+      }
+    });
+
+    el.addEventListener("pointerleave", clear);
+    el.addEventListener("pointercancel", clear);
+    el.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  // ---------- Tag-/Bereichs-Auswahl ----------
+  let selectorPending = { tag: null, bereich: null };
+
+  function openSelector(){
+    selectorPending = { tag: selection.tag, bereich: selection.bereich };
+    if (selectorPending.tag && selectorPending.bereich && isBereichDisabled(selectorPending.tag, selectorPending.bereich)){
+      selectorPending.bereich = null;
+    }
+    const cancelBtn = document.getElementById("selectorCancelBtn");
+    cancelBtn.classList.toggle("hidden", !(selection.tag && selection.bereich));
+    renderSelectorOverlay();
+    document.getElementById("selectorOverlay").classList.remove("hidden");
+  }
+
+  function closeSelector(){
+    document.getElementById("selectorOverlay").classList.add("hidden");
+  }
+
+  function renderSelectorOverlay(){
+    const tagTiles = document.getElementById("tagTiles");
+    tagTiles.innerHTML = "";
+    TAGS.forEach(t => {
+      const tile = document.createElement("button");
+      tile.className = "selector-tile" + (selectorPending.tag === t.id ? " selected" : "");
+      tile.innerHTML =
+        '<span><span class="selector-tile-name"></span><div class="selector-tile-desc"></div></span>' +
+        '<span class="selector-tile-check">✓</span>';
+      tile.querySelector(".selector-tile-name").textContent = t.name;
+      tile.querySelector(".selector-tile-desc").textContent = t.desc;
+      tile.addEventListener("click", () => {
+        selectorPending.tag = t.id;
+        // Falls der bisher gewählte Bereich am neuen Tag gesperrt ist, Auswahl zurücksetzen
+        if (selectorPending.bereich && isBereichDisabled(selectorPending.tag, selectorPending.bereich)){
+          selectorPending.bereich = null;
+        }
+        renderSelectorOverlay();
+      });
+      tagTiles.appendChild(tile);
+    });
+
+    const bereichTiles = document.getElementById("bereichTiles");
+    bereichTiles.innerHTML = "";
+    BEREICHE.forEach(b => {
+      const disabled = isBereichDisabled(selectorPending.tag, b.id);
+      const tile = document.createElement("button");
+      tile.className = "selector-tile"
+        + (selectorPending.bereich === b.id ? " selected" : "")
+        + (disabled ? " disabled" : "");
+      if (disabled) tile.disabled = true;
+      tile.innerHTML =
+        '<span><span class="selector-tile-name"></span><div class="selector-tile-desc"></div></span>' +
+        '<span class="selector-tile-check">✓</span>';
+      tile.querySelector(".selector-tile-name").textContent = b.name;
+      tile.querySelector(".selector-tile-desc").textContent = disabled
+        ? "An diesem Abend nicht verfügbar"
+        : b.desc;
+      if (!disabled){
+        tile.addEventListener("click", () => {
+          selectorPending.bereich = b.id;
+          renderSelectorOverlay();
+        });
+      }
+      bereichTiles.appendChild(tile);
+    });
+
+    document.getElementById("selectorConfirmBtn").disabled = !(selectorPending.tag && selectorPending.bereich);
+  }
+
+  document.getElementById("selectorConfirmBtn").addEventListener("click", () => {
+    if (!selectorPending.tag || !selectorPending.bereich) return;
+    const changed = selection.tag !== selectorPending.tag || selection.bereich !== selectorPending.bereich;
+    if (changed){
+      syncCurrentAreaBack();
+      selection = { tag: selectorPending.tag, bereich: selectorPending.bereich };
+      bindCurrentArea();
+      editMode = false;
+      cashReceived = null;
+    }
+    closeSelector();
+    renderAll();
+  });
+
+  document.getElementById("selectorCancelBtn").addEventListener("click", closeSelector);
+
+
+  // ---------- Farbthema je nach gewähltem Abend ----------
+  function applyTheme(){
+    document.body.classList.remove("theme-italien", "theme-bayern");
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (selection.tag === "italien"){
+      document.body.classList.add("theme-italien");
+      if (meta) meta.setAttribute("content", "#241611");
+    } else if (selection.tag === "bayern"){
+      document.body.classList.add("theme-bayern");
+      if (meta) meta.setAttribute("content", "#141e2c");
+    } else if (meta){
+      meta.setAttribute("content", "#1b2620");
+    }
+  }
+
+  // ---------- Gesamt-Render ----------
+  function renderAll(){
+    if (!selection.tag || !selection.bereich){
+      applyTheme();
+      openSelector();
+      saveState();
+      return;
+    }
+    applyTheme();
+    renderHeader();
+    const main = document.getElementById("main");
+    if (editMode){ renderEdit(main); } else { renderNormal(main); }
+    document.getElementById("bottomBar").classList.toggle("hidden", editMode);
+    renderStatsPanel();
+    saveState();
+  }
+
+  // ---------- Globale Buttons ----------
+  document.getElementById("areaToggleBtn").addEventListener("click", () => openSelector());
+
+  document.getElementById("editToggleBtn").addEventListener("click", () => {
+    editMode = !editMode;
+    renderAll();
+  });
+
+  document.getElementById("newCustomerBtn").addEventListener("click", finalizeCustomer);
+  document.getElementById("discardBtn").addEventListener("click", discardCurrentOrder);
+
+  document.getElementById("statsToggleBtn").addEventListener("click", openStatsPanel);
+  document.getElementById("statsCloseBtn").addEventListener("click", closeStatsPanel);
+  document.getElementById("statsBackdrop").addEventListener("click", closeStatsPanel);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape"){ closeStatsPanel(); hideConfirm(); }
+  });
+
+  document.getElementById("confirmCancelBtn").addEventListener("click", hideConfirm);
+  document.getElementById("confirmBackdrop").addEventListener("click", hideConfirm);
+  document.getElementById("confirmOkBtn").addEventListener("click", () => {
+    const cb = confirmCallback;
+    hideConfirm();
+    if (cb) cb();
+  });
+
+  document.getElementById("resetDayBtn").addEventListener("click", () => {
+    showConfirm("Tagesumsatz und Verkaufszahlen werden gelöscht (der aktuelle Bon bleibt unberührt).", "Zurücksetzen", () => {
+      dailyRevenue = 0;
+      customersServed = 0;
+      soldStats = {};
+      renderAll();
+    });
+  });
+
+  // Unterscheidung: Seiten-Reload (F5/Aktualisieren) vs. frischer Aufruf über einen
+  // Link/neue Adresszeileneingabe. Nur beim echten Reload bleibt die zuletzt gewählte
+  // Kombination aus Tag/Bereich erhalten, sonst wird immer die Startseite gezeigt.
+  function isPageReload(){
+    try {
+      if (window.performance && typeof window.performance.getEntriesByType === "function"){
+        const entries = window.performance.getEntriesByType("navigation");
+        if (entries && entries.length && entries[0].type){
+          return entries[0].type === "reload";
+        }
+      }
+      if (window.performance && window.performance.navigation){
+        return window.performance.navigation.type === window.performance.navigation.TYPE_RELOAD;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  loadState();
+  // Beim frischen Aufruf der Webseite (z.B. über einen Link) immer zuerst auf der
+  // Startseite (Tag-/Bereichsauswahl) starten. Beim Aktualisieren/Neuladen der bereits
+  // geöffneten Seite bleibt die zuletzt gewählte Kombination erhalten. Die gespeicherten
+  // Daten (Bestand, Tagesumsatz etc.) bleiben in beiden Fällen erhalten.
+  if (!isPageReload()){
+    selection = { tag: null, bereich: null };
+  }
+  renderAll();
+})();
+</script>
+</body>
+</html>
